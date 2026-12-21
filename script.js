@@ -3,6 +3,22 @@ const DEBUG = false; // Set to true for development, false for production
 function debugLog(...args) {
     if (DEBUG) console.log(...args);
 }
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function safeJsonParse(raw, fallback) {
+    if (!raw) return fallback;
+    try {
+        return JSON.parse(raw);
+    } catch (e) {
+        return fallback;
+    }
+}
 // --- Utility: Toggle Selected Class on Grid Cell ---
 function toggleCellSelected(cellElement, isSelected) {
     if (!cellElement) return;
@@ -51,11 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadGlobalBackupWordList() {
-        // Fetch the backup word list from the local root folder
+        // Fetch the backup word list from the local root folder in the background
         const GIST_URL = 'backup-words.txt';
-        showWordListLoading(true);
         try {
-            const resp = await fetch(GIST_URL, {cache: 'reload'});
+            const resp = await fetch(GIST_URL);
             if (resp.ok) {
                 const text = await resp.text();
                 globalBackupWordList = new Set(
@@ -63,14 +78,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         .map(w => w.trim().toUpperCase())
                         .filter(w => w.length > 0 && !w.startsWith('#'))
                 );
-                debugLog('Loaded global backup word list from Gist:', globalBackupWordList.size, 'words');
+                debugLog('Loaded global backup word list:', globalBackupWordList.size, 'words');
             } else {
-                if (DEBUG) console.warn('Could not load backup word list from Gist');
+                debugLog('Could not load backup word list');
             }
         } catch (e) {
-            if (DEBUG) console.warn('Error loading backup word list from Gist:', e);
-        } finally {
-            showWordListLoading(false);
+            debugLog('Error loading backup word list:', e);
         }
     }
     loadGlobalBackupWordList();
@@ -857,9 +870,10 @@ function getWordFromPath(path) {
             return; 
         }
 
-        const clickedCellElement = event.target;
-        const row = parseInt(clickedCellElement.dataset.row);
-        const col = parseInt(clickedCellElement.dataset.col);
+        const clickedCellElement = event.target.closest('.grid-cell');
+        if (!clickedCellElement) return;
+        const row = parseInt(clickedCellElement.dataset.row, 10);
+        const col = parseInt(clickedCellElement.dataset.col, 10);
 
         const cellKey = `${row}_${col}`;
 
@@ -1043,7 +1057,7 @@ function getWordFromPath(path) {
 
         // --- Track failed attempts for this word ---
         const FAILED_ATTEMPTS_KEY = 'seededLetterGridFailedAttempts';
-        let failedAttempts = JSON.parse(localStorage.getItem(FAILED_ATTEMPTS_KEY) || '{}');
+        let failedAttempts = safeJsonParse(localStorage.getItem(FAILED_ATTEMPTS_KEY), {});
         if (!isValid) {
             // Track consecutive failed attempts for this word
             const lastFailedWord = localStorage.getItem('seededLetterGridLastFailedWord') || '';
@@ -1227,7 +1241,7 @@ function getWordFromPath(path) {
             definitionMeaningsContainer.classList.remove('loading');
 
             if (!data) {
-                definitionMeaningsContainer.innerHTML = `<p>Could not load a definition for "${cleanWord}" right now.</p>`;
+                definitionMeaningsContainer.innerHTML = `<p>Could not load a definition for "${escapeHtml(cleanWord)}" right now.</p>`;
                 return;
             }
 
@@ -1237,16 +1251,16 @@ function getWordFromPath(path) {
                 );
 
                 if (exactMatch) {
-                    definitionMeaningsContainer.innerHTML = `<p>"${cleanWord}" was found, but this definition service is not available right now.</p>`;
+                    definitionMeaningsContainer.innerHTML = `<p>"${escapeHtml(cleanWord)}" was found, but this definition service is not available right now.</p>`;
                 } else {
-                    definitionMeaningsContainer.innerHTML = `<p>No definition found for "${cleanWord}".</p>`;
+                    definitionMeaningsContainer.innerHTML = `<p>No definition found for "${escapeHtml(cleanWord)}".</p>`;
                 }
                 return;
             }
 
             const entry = Array.isArray(data) && data.length > 0 ? data[0] : null;
             if (!entry) {
-                definitionMeaningsContainer.innerHTML = `<p>No definition found for "${cleanWord}".</p>`;
+                definitionMeaningsContainer.innerHTML = `<p>No definition found for "${escapeHtml(cleanWord)}".</p>`;
                 return;
             }
 
@@ -1255,10 +1269,10 @@ function getWordFromPath(path) {
 
             const meaningsHtml = (entry.meanings || []).map(meaning => {
                 const definitionsHtml = (meaning.definitions || []).map(def => {
-                    const example = def.example ? `<p class="definition-example">"${def.example}"</p>` : '';
+                    const example = def.example ? `<p class="definition-example">"${escapeHtml(def.example)}"</p>` : '';
                     return `
                         <div class="definition-item">
-                            <p class="definition-text">${def.definition}</p>
+                            <p class="definition-text">${escapeHtml(def.definition || '')}</p>
                             ${example}
                         </div>
                     `;
@@ -1266,13 +1280,13 @@ function getWordFromPath(path) {
 
                 return `
                     <div class="meaning-block">
-                        <h3 class="part-of-speech">${meaning.partOfSpeech || 'Definition'}</h3>
+                        <h3 class="part-of-speech">${escapeHtml(meaning.partOfSpeech || 'Definition')}</h3>
                         ${definitionsHtml}
                     </div>
                 `;
             }).join('');
 
-            definitionMeaningsContainer.innerHTML = meaningsHtml || `<p>No definition found for "${cleanWord}".</p>`;
+            definitionMeaningsContainer.innerHTML = meaningsHtml || `<p>No definition found for "${escapeHtml(cleanWord)}".</p>`;
         } catch (error) {
             console.error('Error fetching definition:', error);
             definitionMeaningsContainer.classList.remove('loading');
@@ -1306,7 +1320,7 @@ function getWordFromPath(path) {
         const hashtag = "#SearchWordGame";
         const gameUrl = window.location.href;
     
-        const text = `${getShareMessage()} Can you beat my score? ${hashtag}`;
+        const text = `${getShareMessagePlain()} Can you beat my score? ${hashtag}`;
         
         return {
             text: text,
@@ -1530,13 +1544,13 @@ function getShareMessagePlain() {
         const savedFoundPaths = localStorage.getItem(LOCAL_STORAGE_FOUND_PATHS_KEY);
 
         if (savedFoundWords) {
-            foundWords = new Set(JSON.parse(savedFoundWords));
+            foundWords = new Set(safeJsonParse(savedFoundWords, []));
             foundWords.forEach(word => addWordToList(word));
-            console.log("Found words loaded:", foundWords);
+            debugLog("Found words loaded:", foundWords);
         }
         if (savedHighlightedCells) {
-            permanentlyHighlightedCells = new Set(JSON.parse(savedHighlightedCells));
-            console.log("Permanently highlighted cells loaded:", permanentlyHighlightedCells);
+            permanentlyHighlightedCells = new Set(safeJsonParse(savedHighlightedCells, []));
+            debugLog("Permanently highlighted cells loaded:", permanentlyHighlightedCells);
         }
         if (savedTotalWords && !isNaN(parseInt(savedTotalWords, 10))) {
             totalWordsFound = parseInt(savedTotalWords, 10);
@@ -1548,7 +1562,7 @@ function getShareMessagePlain() {
             dailyLongestWordFound = savedDailyLongestWord;
         }
         if (savedFoundPaths) {
-            foundWordPaths = JSON.parse(savedFoundPaths);
+            foundWordPaths = safeJsonParse(savedFoundPaths, []);
         }
 
         return true;
@@ -1759,7 +1773,8 @@ function renderGrid(grid) {
 
     // Set transform origin and grid template as before
    
-    const targetRow = 20, targetCol = 20;
+    const targetRow = Math.floor(GRID_SIZE / 2);
+    const targetCol = Math.floor(GRID_SIZE / 2);
     const originX = (targetCol * (cellSize + GRID_GAP)) + (cellSize / 2);
     const originY = (targetRow * (cellSize + GRID_GAP)) + (cellSize / 2);
     gameGridContainer.style.transformOrigin = `${originX}px ${originY}px`;
@@ -1789,10 +1804,6 @@ function renderGrid(grid) {
                 if (permanentlyHighlightedCells.has(cellKey)) {
                     toggleCellSelected(cellElement, true);
                 }
-                cellElement.addEventListener('mousedown', (e) => {
-                    e.preventDefault();
-                });
-                cellElement.addEventListener('mouseup', handleCellClick);
                 fragment.appendChild(cellElement);
             }
         }
@@ -2138,38 +2149,57 @@ function renderGrid(grid) {
         });
     }
     if (deleteDataButton) {
-    deleteDataButton.addEventListener('click', () => {
-        const isConfirmed = window.confirm("Are you sure you want to delete all your saved data? This action cannot be undone.");
-        if (isConfirmed) {
-            console.log("User confirmed data deletion. Clearing localStorage...");
-            // Remove all relevant keys
-            localStorage.removeItem(LOCAL_STORAGE_FOUND_WORDS_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_HIGHLIGHTED_CELLS_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_DATE_SEED_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_TOTAL_WORDS_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_LONGEST_WORD_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_DAILY_LONGEST_WORD_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_GLOBAL_LONGEST_WORD_LENGTH_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_GLOBAL_LONGEST_WORD_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_THEME_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_TIME_REMAINING_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_FOUND_PATHS_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_GRID_SIZE_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_RULES_SEEN_KEY);
-            localStorage.removeItem(LOCAL_STORAGE_GAME_MODE_KEY);
-            localStorage.setItem('seededLetterGridTimerDuration', (15 * 60).toString()); // <-- Add this line
+        deleteDataButton.addEventListener('click', () => {
+            confirmationTitle.textContent = "Delete All Data?";
+            confirmationMessage.innerHTML = "Are you sure you want to delete all your saved progress, stats, and settings? <b>This action cannot be undone.</b>";
+            confirmYesButton.textContent = "Delete";
+            confirmYesButton.className = 'danger-button';
+            confirmNoButton.textContent = "Cancel";
 
-            // Reset daily score to 0 and update display immediately
-            score = 0;
-            localStorage.setItem(LOCAL_STORAGE_CURRENT_SCORE_KEY, "0");
-            const scoreElement = document.getElementById('score-display');
-            if (scoreElement) scoreElement.textContent = "Score: 0";
+            confirmYesButton.onclick = () => {
+                debugLog("User confirmed data deletion. Clearing localStorage...");
+                const keysToRemove = [
+                    LOCAL_STORAGE_FOUND_WORDS_KEY,
+                    LOCAL_STORAGE_HIGHLIGHTED_CELLS_KEY,
+                    LOCAL_STORAGE_DATE_SEED_KEY,
+                    LOCAL_STORAGE_TOTAL_WORDS_KEY,
+                    LOCAL_STORAGE_LONGEST_WORD_KEY,
+                    LOCAL_STORAGE_DAILY_LONGEST_WORD_KEY,
+                    LOCAL_STORAGE_GLOBAL_LONGEST_WORD_LENGTH_KEY,
+                    LOCAL_STORAGE_GLOBAL_LONGEST_WORD_KEY,
+                    LOCAL_STORAGE_GLOBAL_HIGHEST_SCORE_KEY,
+                    LOCAL_STORAGE_CURRENT_SCORE_KEY,
+                    LOCAL_STORAGE_THEME_KEY,
+                    LOCAL_STORAGE_EYE_COMFORT_KEY,
+                    LOCAL_STORAGE_LARGE_CELLS_KEY,
+                    LOCAL_STORAGE_TIME_REMAINING_KEY,
+                    LOCAL_STORAGE_FOUND_PATHS_KEY,
+                    LOCAL_STORAGE_GRID_SIZE_KEY,
+                    LOCAL_STORAGE_RULES_SEEN_KEY,
+                    LOCAL_STORAGE_GAME_MODE_KEY,
+                    LOCAL_STORAGE_VALID_WORDS_CACHE_KEY,
+                    LOCAL_STORAGE_BACKUP_WORD_LIST_KEY,
+                    'seededLetterGridTimerDuration',
+                    'seededLetterGridFailedAttempts',
+                    'seededLetterGridLastFailedWord',
+                    'seededLetterGridConsecutiveFails'
+                ];
+                keysToRemove.forEach(k => localStorage.removeItem(k));
 
-            // Reload the page to apply the reset state
-            location.reload();
-        }
-    });
-}
+                score = 0;
+                const scoreElement = document.getElementById('score-display');
+                if (scoreElement) scoreElement.textContent = "Score: 0";
+
+                location.reload();
+            };
+
+            confirmNoButton.onclick = () => {
+                hideActiveModal();
+            };
+
+            showModal(confirmationModal);
+        });
+    }
 
     shareXButton.addEventListener('click', () => {
         const shareData = generateShareText();
@@ -2344,6 +2374,32 @@ if (currentGameMode !== 'relaxed') {
     }
 }
     
+    // Delegated grid cell interactions (avoids 2,500 per-cell listeners)
+    gameGridContainer.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.grid-cell')) {
+            e.preventDefault();
+        }
+    });
+    gameGridContainer.addEventListener('mouseup', handleCellClick);
+
+    // Close active modal or menu on Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (modalStack.length > 0) {
+                hideActiveModal();
+            } else if (menuPanel.classList.contains('open')) {
+                closeMenu();
+            }
+        }
+    });
+
+    // Save timer state before page unload/refresh
+    window.addEventListener('pagehide', () => {
+        if (currentGameMode !== 'relaxed' && !isTimeUp && typeof timeRemaining === 'number') {
+            localStorage.setItem(LOCAL_STORAGE_TIME_REMAINING_KEY, timeRemaining.toString());
+        }
+    });
+
     // Use debounced handler for resize
     window.addEventListener('resize', debounce(handleResize, 150));
     document.addEventListener('visibilitychange', handleVisibilityChange);

@@ -12,7 +12,7 @@
 </script>
     <script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="bb114862-25b7-4d87-abed-d8f9de1ab1be" type="text/javascript" async></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="SearchWord is a fun, free daily word search puzzle. Find as many words as you can in a giant grid against the clock. A new challenge every day!">
     <meta name="keywords" content="word search, word game, puzzle game, daily puzzle, brain game, searchword">
 
@@ -43,6 +43,7 @@
             color: #a1c9ff;
         }
         /* Hide AdSense containers if in iframe */
+        html.in-iframe .adsbygoogle,
         body.in-iframe .adsbygoogle {
             display: none !important;
         }
@@ -51,17 +52,18 @@
     <link rel="icon" href="favicon.png?" type="image/png">
     <link rel="apple-touch-icon" href="favicon.png?">
     <!-- Chart.js CDN for word length chart -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <script>
       // Disable AdSense if running in an iframe
       if (window.self === window.top) {
         var adsenseScript = document.createElement('script');
         adsenseScript.async = true;
         adsenseScript.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9410743854803962';
+        adsenseScript.setAttribute('data-ad-frequency-hint', '30s');
         adsenseScript.crossOrigin = 'anonymous';
         document.head.appendChild(adsenseScript);
       } else {
-        document.body.classList.add('in-iframe');
+        document.documentElement.classList.add('in-iframe');
       }
     </script>
 </head>
@@ -69,7 +71,7 @@
     <div class="game-container">
         <header class="header-panel">
             <div class="title-glow"></div>
-            <button id="hamburger-menu" class="icon-button">&#9776;</button>
+            <button id="hamburger-menu" class="icon-button" aria-label="Open menu">&#9776;</button>
             <h1>SearchWord</h1>
             <div id="game-timer" class="game-timer">15:00</div>
         </header>
@@ -94,8 +96,8 @@
                     <!--<h2>Current Word:</h2>-->
                     <div class="word-input-row">
                         <div id="current-word-display" class="current-word-display"></div>
-                        <button id="clear-button" class="clear-button" title="Clear selection">&times;</button>
-                        <button id="verify-button" class="verify-button" title="Verify word">&check;</button>
+                        <button id="clear-button" class="clear-button" title="Clear selection" aria-label="Clear selection">&times;</button>
+                        <button id="verify-button" class="verify-button" title="Verify word" aria-label="Verify word">&check;</button>
                     </div>
                 </div>
                 <div id="found-words-section" class="found-words-section collapsed">
@@ -113,7 +115,7 @@
     </div>
 
     <div id="menu-panel" class="menu-panel">
-        <button id="close-menu" class="icon-button close-menu">&times;</button>
+        <button id="close-menu" class="icon-button close-menu" aria-label="Close menu">&times;</button>
         <nav style="flex-grow: 1;">
             <ul>
                 <li><a href="#" id="menu-rules">How To Play</a></li>
@@ -143,9 +145,9 @@
     </div>
 
     <div id="modal-overlay" class="modal-overlay">
-        <div id="stats-modal" class="modal">
-            <button id="close-stats-modal" class="icon-button close-modal">&times;</button>
-            <h2>Stats</h2>
+        <div id="stats-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+            <button id="close-stats-modal" class="icon-button close-modal" aria-label="Close stats">&times;</button>
+            <h2 id="stats-modal-title">Stats</h2>
             <p>Words Found Today: <span id="total-words-found-modal">0</span></p>
             <p>Longest Word Today: <span id="longest-word-length-modal">0</span> Letters</p>
             <div id="stats-chart-section">
@@ -166,8 +168,8 @@
             </div>
         </div>
 
-        <div id="definition-modal" class="modal">
-            <button id="close-definition-modal" class="icon-button close-modal">&times;</button>
+        <div id="definition-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="definition-word">
+            <button id="close-definition-modal" class="icon-button close-modal" aria-label="Close definition">&times;</button>
             <h2 id="definition-word">Word</h2>
             <p id="definition-phonetic" class="definition-phonetic"></p>
             <div id="definition-meanings" class="definition-meanings">
@@ -175,9 +177,9 @@
             </div>
         </div>
 
-        <div id="share-modal" class="modal">
-            <button id="close-share-modal" class="icon-button close-modal">&times;</button>
-            <h2>Share Your Score</h2>
+        <div id="share-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+            <button id="close-share-modal" class="icon-button close-modal" aria-label="Close share">&times;</button>
+            <h2 id="share-modal-title">Share Your Score</h2>
             <p id="share-modal-info" class="share-modal-info"></p>
             <p class="share-text-preview" id="share-text-preview">Your daily stats will be shared.</p>
             <div class="share-buttons">
@@ -196,9 +198,9 @@
             </div>
         </div>
 
-        <div id="settings-modal" class="modal">
-            <button id="close-settings-modal" class="icon-button close-modal">&times;</button>
-            <h2>Settings</h2>
+        <div id="settings-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+            <button id="close-settings-modal" class="icon-button close-modal" aria-label="Close settings">&times;</button>
+            <h2 id="settings-modal-title">Settings</h2>
             <div class="setting-item">
                 <label for="theme-toggle">Light Mode</label>
                 <label class="switch"><input type="checkbox" id="theme-toggle"><span class="slider round"></span></label>
@@ -228,13 +230,13 @@
             </div>
         </div>
 
-        <div id="notification-modal" class="modal">
-            <button id="close-notification-modal" class="icon-button close-modal">&times;</button>
+        <div id="notification-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="notification-title">
+            <button id="close-notification-modal" class="icon-button close-modal" aria-label="Close notification">&times;</button>
             <h2 id="notification-title">Notification</h2>
             <p id="notification-message"></p>
         </div>
 
-        <div id="confirmation-modal" class="modal">
+        <div id="confirmation-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
             <!--<button class="icon-button close-modal">&times;</button>-->
             <h2 id="confirmation-title">Confirm Action</h2>
             <p id="confirmation-message" style="margin-bottom: 25px;"></p>
@@ -244,9 +246,9 @@
             </div>
         </div>
 
-        <div id="rules-modal" class="modal">
-            <button id="close-rules-modal" class="icon-button close-modal">&times;</button>
-            <h2>How to Play</h2>
+        <div id="rules-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+            <button id="close-rules-modal" class="icon-button close-modal" aria-label="Close rules">&times;</button>
+            <h2 id="rules-modal-title">How to Play</h2>
             <div class="rules-carousel">
                 <p id="rules-content" class="rules-content"></p>
                 <div class="rules-nav">

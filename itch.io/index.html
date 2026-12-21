@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="screen-orientation" content="portrait">
+  <meta name="orientation" content="portrait">
+  <title>SearchWord Game Embed</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden; /* Prevent scrollbars on body */
+    }
+    .game-iframe-wrapper {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .game-iframe {
+      border: none;
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      transition: width 0.2s, height 0.2s;
+      display: block;
+    }
+    @media (max-width: 700px) and (orientation: landscape) {
+      body::before {
+        content: "Please rotate your device to portrait mode for the best experience.";
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.85);
+        color: #fff;
+        font-size: 1.5em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        text-align: center;
+      }
+      .game-iframe-wrapper {
+        filter: blur(2px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-iframe-wrapper">
+    <iframe
+      class="game-iframe"
+      src="https://search-word.com"
+      allowfullscreen
+      allow="fullscreen"
+      title="SearchWord Game"
+    ></iframe>
+  </div>
+</body>
+</html>
