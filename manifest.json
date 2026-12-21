@@ -1,0 +1,17 @@
+{
+  "name": "SearchWord",
+  "short_name": "SearchWord",
+  "description": "A new, challenging daily word search grid every day.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#1e1e1e",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

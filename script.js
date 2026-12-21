@@ -1394,6 +1394,20 @@ function getWordFromPath(path) {
             .join(' ');
     }
 
+    const nextPuzzleCountdownEl = document.getElementById('next-puzzle-countdown');
+    let nextPuzzleInterval = null;
+
+    function updateNextPuzzleCountdown() {
+        if (!nextPuzzleCountdownEl) return;
+        const now = new Date();
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        const diffSec = Math.max(0, Math.floor((tomorrow - now) / 1000));
+        const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+        const s = String(diffSec % 60).padStart(2, '0');
+        nextPuzzleCountdownEl.textContent = `Next puzzle in ${h}:${m}:${s}`;
+    }
+
     function getShareMessage() {
     const numWords = totalWordsFound;
     const modeMap = {
@@ -1403,24 +1417,23 @@ function getWordFromPath(path) {
     };
     const modeLabel = modeMap[currentGameMode] || "Standard";
     const scoreValue = score || 0;
-    const highScore = scoreValue; // Only today's score
     const wordOrWords = numWords === 1 ? 'word' : 'words';
 
     if (numWords === 0) {
-        return `Just started today's SearchWord!`;
+        return `🔍 Just started today's SearchWord!`;
     }
 
     const breakdown = getWordLengthBreakdownText();
-    const streakPart = currentStreak > 1 ? ` (${currentStreak}-day streak)` : '';
+    const streakPart = currentStreak > 1 ? ` • 🔥 ${currentStreak}d streak` : '';
     const breakdownPart = breakdown ? `<br>${breakdown}` : '';
-    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord${streakPart}.${breakdownPart}<br>Try to beat my daily score!`;
+    return `🔍 <b>SearchWord (${modeLabel})</b><br>🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength}L${streakPart}${breakdownPart}<br>Can you beat my score?`;
 }
 
     function generateShareText() {
         const hashtag = "#SearchWordGame";
         const gameUrl = window.location.href;
     
-        const text = `${getShareMessagePlain()} Can you beat my score? ${hashtag}`;
+        const text = `${getShareMessagePlain()} ${hashtag}`;
         
         return {
             text: text,
@@ -1437,17 +1450,16 @@ function getShareMessagePlain() {
     };
     const modeLabel = modeMap[currentGameMode] || "Standard";
     const scoreValue = score || 0;
-    const highScore = scoreValue;
     const wordOrWords = numWords === 1 ? 'word' : 'words';
 
     if (numWords === 0) {
-        return `Just started today's SearchWord!`;
+        return `🔍 Just started today's SearchWord!`;
     }
 
     const breakdown = getWordLengthBreakdownText();
-    const streakPart = currentStreak > 1 ? ` (${currentStreak}-day streak)` : '';
+    const streakPart = currentStreak > 1 ? ` • 🔥 ${currentStreak}d streak` : '';
     const breakdownPart = breakdown ? `\n${breakdown}` : '';
-    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord${streakPart}.${breakdownPart}\nTry to beat my daily score!`;
+    return `🔍 SearchWord (${modeLabel})\n🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength}L${streakPart}${breakdownPart}\nCan you beat my score?`;
 }
     
     function openShareWindow(url) {
@@ -2073,6 +2085,12 @@ function renderGrid(grid) {
         modalElement.classList.add('show');
         document.body.classList.add('modal-open');
         closeMenu();
+
+        if (modalElement === shareModal) {
+            updateNextPuzzleCountdown();
+            clearInterval(nextPuzzleInterval);
+            nextPuzzleInterval = setInterval(updateNextPuzzleCountdown, 1000);
+        }
     }
 
     function hideActiveModal() {
@@ -2080,6 +2098,10 @@ function renderGrid(grid) {
 
         const currentModal = modalStack.pop();
         currentModal.classList.remove('show');
+        if (currentModal === shareModal) {
+            clearInterval(nextPuzzleInterval);
+            nextPuzzleInterval = null;
+        }
 
         // When closing the stats modal, always remove the list-view class to reset its state
         if (currentModal.id === 'stats-modal') {
