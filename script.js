@@ -1265,7 +1265,7 @@ function getWordFromPath(path) {
     function addWordToList(word) {
         const listItem = document.createElement('li');
         listItem.dataset.word = word; // Store the raw word for API calls
-        listItem.innerHTML = `<span class="word-label">${escapeHtml(word)} <span class="word-length">(${word.length})</span></span><button type="button" class="locate-word-btn" title="Locate on grid" aria-label="Locate ${escapeHtml(word)} on grid">&#8982;</button>`;
+        listItem.innerHTML = `<span class="word-label">${escapeHtml(word)} <span class="word-length">(${word.length})</span></span><button type="button" class="locate-word-btn" title="Locate on grid" aria-label="Locate ${escapeHtml(word)} on grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>`;
         wordList.appendChild(listItem);
 
         // Also add to the modal's word list for mobile view
@@ -2621,7 +2621,7 @@ if (currentGameMode !== 'relaxed') {
     if (selectionModeToggle) {
         selectionModeToggle.addEventListener('click', () => {
             swipeSelectMode = !swipeSelectMode;
-            selectionModeToggle.textContent = swipeSelectMode ? 'Swipe' : 'Pan';
+            selectionModeToggle.textContent = swipeSelectMode ? 'Mode: Swipe' : 'Mode: Pan';
             selectionModeToggle.classList.toggle('swipe-active', swipeSelectMode);
             selectionModeToggle.setAttribute('aria-pressed', swipeSelectMode ? 'true' : 'false');
             gameGridContainer.classList.toggle('swipe-mode', swipeSelectMode);

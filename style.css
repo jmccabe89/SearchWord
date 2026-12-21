@@ -1669,11 +1669,20 @@ body.light-mode .grid-minimap {
     border: none;
     color: var(--modal-text-dim, #999);
     cursor: pointer;
-    padding: 2px 5px;
-    font-size: 0.85em;
+    padding: 4px 6px;
     border-radius: 4px;
     line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.locate-word-btn svg {
+    width: 15px;
+    height: 15px;
+    display: block;
 }
 
 .locate-word-btn:hover {
