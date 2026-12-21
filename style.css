@@ -322,6 +322,8 @@ body.eye-comfort-mode:not(.light-mode) {
 /* --- Game Grid (Actual cells container) --- */
 #game-grid {
     display: grid;
+    width: max-content;
+    height: max-content;
     border: none;
     gap: 2px;
     background-color: var(--grid-gap-bg);
