@@ -1564,3 +1564,178 @@ body.light-mode #score-display {
 }
 
 /* No changes needed if you use class="longest-word" for the score display */
+
+
+/* --- Live Active Word Path & Highlighted Found Paths --- */
+#path-overlay path.active-path {
+    stroke: var(--accent-color, #4fc3ff);
+    stroke-width: 7px;
+    opacity: 0.85;
+    stroke-dasharray: 8 6;
+}
+
+#path-overlay path.highlighted {
+    stroke: #ffb300;
+    stroke-width: 9px;
+    opacity: 0.95;
+}
+
+/* --- Selection Mode Toggle (Pan vs Swipe) --- */
+.selection-mode-toggle {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 6;
+    padding: 5px 11px;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    background: rgba(24, 24, 28, 0.78);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+}
+
+.selection-mode-toggle.swipe-active {
+    background: var(--accent-color, #007bff);
+    border-color: var(--accent-color, #007bff);
+    color: #fff;
+}
+
+body.light-mode .selection-mode-toggle:not(.swipe-active) {
+    background: rgba(255, 255, 255, 0.88);
+    color: #222;
+}
+
+#game-grid.swipe-mode {
+    cursor: crosshair;
+    touch-action: none;
+}
+
+/* --- Grid Minimap --- */
+.grid-minimap {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    width: 84px;
+    height: 84px;
+    z-index: 6;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: rgba(20, 20, 24, 0.72);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+body.light-mode .grid-minimap {
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.grid-minimap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.minimap-viewport {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 1.5px solid var(--accent-color, #4fc3ff);
+    background: rgba(79, 195, 255, 0.18);
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+/* --- Word List Locate Button --- */
+.word-list li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.word-list li .word-label {
+    flex: 1;
+    text-align: center;
+}
+
+.locate-word-btn {
+    background: transparent;
+    border: none;
+    color: var(--modal-text-dim, #999);
+    cursor: pointer;
+    padding: 2px 5px;
+    font-size: 0.85em;
+    border-radius: 4px;
+    line-height: 1;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.locate-word-btn:hover {
+    color: var(--accent-color, #4fc3ff);
+    background: rgba(79, 195, 255, 0.12);
+}
+
+/* --- Non-blocking Toast Notifications --- */
+.toast-container {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    max-width: 90vw;
+}
+
+.toast {
+    pointer-events: auto;
+    background: rgba(30, 32, 38, 0.94);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent-color, #4fc3ff);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    font-size: 0.92rem;
+    line-height: 1.35;
+    animation: toast-in 0.2s ease-out;
+}
+
+.toast.toast-error {
+    border-left-color: var(--danger-color, #dc3545);
+}
+
+.toast.toast-success {
+    border-left-color: var(--success-color, #28a745);
+}
+
+.toast a {
+    color: #8ab4f8;
+    text-decoration: underline;
+}
+
+body.light-mode .toast {
+    background: #ffffff;
+    color: #222;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+    .grid-minimap {
+        width: 64px;
+        height: 64px;
+    }
+}

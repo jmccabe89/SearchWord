@@ -84,10 +84,19 @@
                 <div id="vignette-left" class="vignette"></div>
                 <div id="vignette-right" class="vignette"></div>
 
+                <button id="selection-mode-toggle" class="selection-mode-toggle" type="button" title="Toggle between Pan and Swipe-to-Select" aria-pressed="false">Pan</button>
+                <div id="grid-minimap" class="grid-minimap" aria-hidden="true" title="Grid overview (click to jump)">
+                    <canvas id="minimap-canvas" width="84" height="84"></canvas>
+                    <div id="minimap-viewport" class="minimap-viewport"></div>
+                </div>
+
                 <div id="grid-panel" class="grid-panel">
                     <div id="game-grid" class="game-grid">
                         </div>
-                    <svg id="path-overlay" class="path-overlay"></svg>
+                    <svg id="path-overlay" class="path-overlay">
+                        <g id="found-paths-layer"></g>
+                        <path id="active-word-path" class="active-path"></path>
+                    </svg>
                 </div>
             </div>
 
@@ -161,6 +170,8 @@
             <p id="longest-word" class="longest-word">N/A</p>
             <h3>Highest Score</h3>
             <p id="global-highest-score-display" class="longest-word">0</p>
+            <h3>Daily Streak</h3>
+            <p id="daily-streak-display" class="longest-word">0 days (Best: 0)</p>
             <div id="global-highest-score-modal"></div>
             <div class="modal-word-list-container">
                 <h3>Words Found Today</h3>
@@ -259,6 +270,8 @@
             </div>
         </div>
     </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
     <script src="script.js"></script>
 </body>

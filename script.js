@@ -45,8 +45,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return new Set();
     }
 
-    // --- Global Backup Word List (Shared) ---
+    // --- Global Backup Word List & Local Dictionary (Shared) ---
     let globalBackupWordList = new Set();
+    let localDictionary = new Set();
+    let isLocalDictionaryLoaded = false;
+    const invalidWordsCache = new Set();
+    const definitionCache = new Map();
+    const LOCAL_PROFANITY_WORDS = new Set([
+        'ASS', 'ASSHOLE', 'BASTARD', 'BITCH', 'BOLLOCKS', 'BULLSHIT', 'COCK',
+        'CRAP', 'CUNT', 'DAMN', 'DICK', 'DOUCHE', 'FAG', 'FAGGOT', 'FUCK',
+        'FUCKER', 'FUCKING', 'GODDAMN', 'HELL', 'JACKASS', 'JERKOFF', 'MOTHERFUCKER',
+        'NIGGA', 'NIGGER', 'PISS', 'PRICK', 'PUSSY', 'SHIT', 'SHITTY', 'SLUT',
+        'TWAT', 'WANKER', 'WHORE'
+    ]);
+
+    async function loadLocalDictionary() {
+        try {
+            const resp = await fetch('words.txt');
+            if (resp.ok) {
+                const text = await resp.text();
+                localDictionary = new Set(
+                    text.split(/\r?\n/)
+                        .map(w => w.trim().toUpperCase())
+                        .filter(w => w.length >= 3)
+                );
+                isLocalDictionaryLoaded = true;
+                debugLog('Loaded local dictionary:', localDictionary.size, 'words');
+            }
+        } catch (e) {
+            debugLog('Could not load local dictionary, will use API fallback:', e);
+        }
+    }
+    loadLocalDictionary();
 
     // --- Loading Indicator for Global Backup Word List ---
     function showWordListLoading(show) {
@@ -225,6 +255,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const vignetteLeft = document.getElementById('vignette-left');
     const vignetteRight = document.getElementById('vignette-right');
     const pathOverlay = document.getElementById('path-overlay');
+    const foundPathsLayer = document.getElementById('found-paths-layer');
+    const activeWordPathEl = document.getElementById('active-word-path');
+    const gridMinimap = document.getElementById('grid-minimap');
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const minimapViewport = document.getElementById('minimap-viewport');
+    const selectionModeToggle = document.getElementById('selection-mode-toggle');
+    const toastContainer = document.getElementById('toast-container');
+    const dailyStreakDisplay = document.getElementById('daily-streak-display');
 
     // Daily stats display elements for the INFO PANEL
     const totalWordsFoundPanel = document.getElementById('total-words-found-panel');
@@ -341,6 +379,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const LOCAL_STORAGE_RULES_SEEN_KEY = 'seededLetterGridRulesSeen';
     const LOCAL_STORAGE_GAME_MODE_KEY = 'seededLetterGridGameMode';
     const LOCAL_STORAGE_GRID_SIZE_KEY = 'seededLetterGridSize';
+    const LOCAL_STORAGE_CURRENT_STREAK_KEY = 'seededLetterGridCurrentStreak';
+    const LOCAL_STORAGE_BEST_STREAK_KEY = 'seededLetterGridBestStreak';
+    const LOCAL_STORAGE_LAST_PLAYED_DATE_KEY = 'seededLetterGridLastPlayedDate';
+
+    let currentStreak = 0;
+    let bestStreak = 0;
+    let swipeSelectMode = false;
+    let isSwipingWord = false;
 
     const gameRules = [
         "Find as many words as you can in the randomly-generated grid before the timer runs out.",
@@ -415,6 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentWord = currentWordPath.map(cell => cell.element.textContent).join('');
         requestAnimationFrame(() => {
             currentWordDisplay.textContent = currentWord;
+            drawActivePath();
             // --- Dynamic Font Sizing Logic ---
             // This ensures the text fits within the display without resizing the container.
             // 1. Reset font size to its default from CSS to start calculations.
@@ -567,6 +614,17 @@ function updateGlobalHighestScoreDisplay() {
     }
 }
 
+    function showToast(htmlMessage, type = 'info', durationMs = 3500) {
+        if (!toastContainer) return;
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = htmlMessage;
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+            toast.remove();
+        }, durationMs);
+    }
+
     async function showNotificationModal(title, message) {
         notificationTitle.textContent = title;
         // Allow HTML in the message (for mailto link)
@@ -595,25 +653,45 @@ function updateGlobalHighestScoreDisplay() {
     }
 
     // --- Path Drawing Functions ---
-    // --- Path Drawing: Use requestAnimationFrame for smoother SVG path updates ---
-    function drawPath(path, cellSize, gap) {
-        if (!path || path.length < 2 || !pathOverlay) return;
-        const pathData = path.map((point, index) => {
+    function buildPathD(path, cellSize, gap) {
+        return path.map((point, index) => {
             const x = (point.col * (cellSize + gap)) + (cellSize / 2);
             const y = (point.row * (cellSize + gap)) + (cellSize / 2);
             return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
         }).join(' ');
+    }
+
+    function drawActivePath() {
+        if (!activeWordPathEl) return;
+        if (!currentWordPath || currentWordPath.length < 2 || currentCellSize <= 0) {
+            activeWordPathEl.setAttribute('d', '');
+            return;
+        }
+        activeWordPathEl.setAttribute('d', buildPathD(currentWordPath, currentCellSize, GRID_GAP));
+    }
+
+    function drawPath(path, cellSize, gap, word = '') {
+        const targetLayer = foundPathsLayer || pathOverlay;
+        if (!path || path.length < 2 || !targetLayer) return;
+        const pathData = buildPathD(path, cellSize, gap);
+        const pathWord = (word || getWordFromPath(path)).toUpperCase();
         requestAnimationFrame(() => {
             const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             pathElement.setAttribute('d', pathData);
-            pathOverlay.appendChild(pathElement);
+            if (pathWord) {
+                pathElement.dataset.word = pathWord;
+            }
+            targetLayer.appendChild(pathElement);
         });
     }
 
     function redrawAllFoundPaths(cellSize, gap) {
-        if (!pathOverlay) return;
-        pathOverlay.innerHTML = ''; // Clear existing paths
+        const targetLayer = foundPathsLayer || pathOverlay;
+        if (!targetLayer) return;
+        targetLayer.innerHTML = ''; // Clear existing paths
         foundWordPaths.forEach(path => drawPath(path, cellSize, gap));
+        drawActivePath();
+        updateMinimap();
     }
 
     // --- Rules Carousel Functions ---
@@ -749,20 +827,25 @@ function updateGlobalHighestScoreDisplay() {
      * @returns {Promise<boolean>} True if the word is considered inappropriate.
      */
     async function isWordInappropriate(word) {
-        // Using PurgoMalum, a simple, free profanity filter API.
-        // It returns 'true' or 'false' as a string.
+        const upperWord = (word || '').trim().toUpperCase();
+        if (!upperWord) return false;
+        if (LOCAL_PROFANITY_WORDS.has(upperWord)) {
+            return true;
+        }
+        // When the local dictionary is loaded, skip external profanity network round-trip
+        if (isLocalDictionaryLoaded) {
+            return false;
+        }
         const url = `https://www.purgomalum.com/service/containsprofanity?text=${encodeURIComponent(word)}`;
         try {
             const response = await fetch(url);
             if (!response.ok) {
-                console.error(`Profanity check API error: ${response.status}`);
-                return false; // Fail safe: if API fails, assume word is not profane.
+                return false;
             }
             const result = await response.text();
             return result === 'true';
         } catch (error) {
-            console.error('Network error during profanity check:', error);
-            return false; // Fail safe
+            return false;
         }
     }
 
@@ -943,6 +1026,12 @@ function getWordFromPath(path) {
         if (validWordsCache.has(upperWord)) {
             return true;
         }
+        if (isLocalDictionaryLoaded) {
+            return localDictionary.has(upperWord);
+        }
+        if (invalidWordsCache.has(upperWord)) {
+            return false;
+        }
 
         const lookupUrls = [
             `${DICTIONARY_API_URL}${encodeURIComponent(cleanWord)}`,
@@ -989,10 +1078,11 @@ function getWordFromPath(path) {
                     return true;
                 }
             } catch (error) {
-                console.warn(`Dictionary lookup failed for ${cleanWord} at ${url}:`, error);
+                debugLog(`Dictionary lookup failed for ${cleanWord} at ${url}:`, error);
             }
         }
 
+        invalidWordsCache.add(upperWord);
         return false;
     }
 
@@ -1040,18 +1130,36 @@ function getWordFromPath(path) {
             return;
         }
 
-        console.time('apiCheckTime');
-        let isValid = await checkWordWithAPI(word);
-        console.timeEnd('apiCheckTime');
+        let isValid = false;
+        let isProfane = false;
 
-        // If not valid by API, check global backup list
+        if (validWordsCache.has(word)) {
+            isValid = true;
+            isProfane = LOCAL_PROFANITY_WORDS.has(word);
+        } else if (isLocalDictionaryLoaded) {
+            isValid = localDictionary.has(word);
+            if (isValid) {
+                isProfane = LOCAL_PROFANITY_WORDS.has(word);
+            }
+        } else {
+            const [apiValid, apiProfane] = await Promise.all([
+                checkWordWithAPI(word),
+                isWordInappropriate(word)
+            ]);
+            isValid = apiValid;
+            isProfane = apiProfane;
+        }
+
+        // If not valid by primary check, check global backup list
         if (!isValid && globalBackupWordList.has(word)) {
             isValid = true;
+            isProfane = LOCAL_PROFANITY_WORDS.has(word);
             debugLog(`Word "${word}" accepted from global backup list.`);
         }
         // If not valid by API or global, check local backup list
         if (!isValid && backupWordList.has(word)) {
             isValid = true;
+            isProfane = LOCAL_PROFANITY_WORDS.has(word);
             debugLog(`Word "${word}" accepted from local backup list.`);
         }
 
@@ -1069,119 +1177,95 @@ function getWordFromPath(path) {
             }
             localStorage.setItem('seededLetterGridLastFailedWord', word);
             localStorage.setItem('seededLetterGridConsecutiveFails', consecutiveFails.toString());
-            // Also track total fails for stats (optional, can be removed)
             failedAttempts[word] = (failedAttempts[word] || 0) + 1;
             localStorage.setItem(FAILED_ATTEMPTS_KEY, JSON.stringify(failedAttempts));
-            // Always show the normal rejection feedback first
+
             shakeElement(currentWordDisplay);
             currentWordDisplay.classList.add('error');
+            verifyButton.classList.remove('verifying');
+            verifyButton.disabled = false;
+            isVerifying = false;
+
             setTimeout(() => {
                 currentWordDisplay.classList.remove('error');
                 clearWordPath();
-                // After the normal rejection, show the contact modal if this is the 2nd consecutive failure
                 if (consecutiveFails === 2) {
-                    showNotificationModal(
-                        "Word Not Recognized",
-                        `If you believe <b>${word}</b> is a valid English word, please <a href="mailto:sporadicallyintelligent@gmail.com?subject=SearchWord%20Backup%20Word%20Suggestion&body=Please%20add%20the%20word%20${encodeURIComponent(word)}%20to%20the%20backup%20list." target="_blank" rel="noopener">email the developer</a> and it may be added to the backup list!`
+                    showToast(
+                        `<b>${escapeHtml(word)}</b> not recognized. Think it's valid? <a href="mailto:sporadicallyintelligent@gmail.com?subject=SearchWord%20Backup%20Word%20Suggestion&body=Please%20add%20the%20word%20${encodeURIComponent(word)}%20to%20the%20backup%20list." target="_blank" rel="noopener">Suggest it</a>`,
+                        'error',
+                        5500
                     );
                 }
-                // Re-enable button after rejection
-                verifyButton.classList.remove('verifying');
-                verifyButton.disabled = false;
-                isVerifying = false;
-            }, 500);
-            console.timeEnd('totalVerifyTime');
+            }, 350);
             return;
         }
         // Reset consecutive fail tracking on success
         localStorage.removeItem('seededLetterGridLastFailedWord');
         localStorage.removeItem('seededLetterGridConsecutiveFails');
-        // If valid, clear failed attempts for this word
         if (failedAttempts[word]) {
             delete failedAttempts[word];
             localStorage.setItem(FAILED_ATTEMPTS_KEY, JSON.stringify(failedAttempts));
         }
-        if (isValid) {
-            console.time('profanityCheckTime');
-            // New API-based check for inappropriate words
-            const isProfane = await isWordInappropriate(word);
-            console.timeEnd('profanityCheckTime');
-            if (isProfane) {
-                console.log(`Word "${word}" is inappropriate and was rejected.`);
-                showNotificationModal("Word Rejected", "This word is not permitted in the game.");
-                clearWordPath();
-                // Re-enable button after rejection
-                verifyButton.classList.remove('verifying');
-                verifyButton.disabled = false;
-                isVerifying = false;
-                console.timeEnd('totalVerifyTime');
-                return; // Stop processing
-            }
 
-            // The word is valid and not profane. Update state immediately.
-            console.log(`Word "${word}" is valid!`);
-            addWordToList(word);
-
-            // --- Ensure score is updated, SVG path is drawn, and word display is cleared ---
-            addWordToScore(word);
-
-            foundWords.add(word);
-            currentWordPath.forEach(cell => {
-                const cellKey = `${cell.row}_${cell.col}`;
-                permanentlyHighlightedCells.add(cellKey);
-                if (cell.element) {
-                    toggleCellSelected(cell.element, true);
-                }
-            });
-            totalWordsFound++;
-
-            const simplifiedPath = currentWordPath.map(p => ({ row: p.row, col: p.col }));
-            foundWordPaths.push(simplifiedPath);
-
-            drawPath(simplifiedPath, currentCellSize, GRID_GAP);
-
-            // --- Clear the current word display immediately after adding ---
+        if (isProfane) {
+            showToast("That word is not permitted in the game.", "error");
             clearWordPath();
-
-            if (word.length > longestWordLength) {
-                longestWordLength = word.length;
-                dailyLongestWordFound = word;
-            }
-            if (word.length > globalLongestWordLength) {
-                globalLongestWordLength = word.length;
-                globalLongestWordFound = word;
-            }
-            saveGameState();
-            updateStatsDisplay();
-
-            // Provide visual feedback and then clear the path.
-            currentWordDisplay.classList.add('success');
-            setTimeout(() => {
-                currentWordDisplay.classList.remove('success');
-                // clearWordPath(); // Already called above, so this is not needed
-                // Re-enable button after successful word addition
-                verifyButton.classList.remove('verifying');
-                verifyButton.disabled = false;
-                isVerifying = false;
-                console.timeEnd('totalVerifyTime');
-            }, 500); // Keep success color for 500ms
-        } else {
-            console.log(`Word "${word}" is not a valid word.`);
-            // Provide visual feedback for the error.
-            shakeElement(currentWordDisplay);
-            currentWordDisplay.classList.add('error');
-            setTimeout(() => {
-                currentWordDisplay.classList.remove('error');
-                clearWordPath();
-                console.timeEnd('totalVerifyTime');
-            }, 500);
+            verifyButton.classList.remove('verifying');
+            verifyButton.disabled = false;
+            isVerifying = false;
+            return;
         }
+
+        // The word is valid and not profane. Update state immediately.
+        addWordToList(word);
+        addWordToScore(word);
+
+        foundWords.add(word);
+        currentWordPath.forEach(cell => {
+            const cellKey = `${cell.row}_${cell.col}`;
+            permanentlyHighlightedCells.add(cellKey);
+            if (cell.element) {
+                toggleCellSelected(cell.element, true);
+            }
+        });
+        totalWordsFound++;
+
+        const simplifiedPath = currentWordPath.map(p => ({ row: p.row, col: p.col }));
+        foundWordPaths.push(simplifiedPath);
+
+        drawPath(simplifiedPath, currentCellSize, GRID_GAP, word);
+        updateMinimap();
+        updateDailyStreak();
+
+        // Clear the current word display immediately after adding
+        clearWordPath();
+
+        if (word.length > longestWordLength) {
+            longestWordLength = word.length;
+            dailyLongestWordFound = word;
+        }
+        if (word.length > globalLongestWordLength) {
+            globalLongestWordLength = word.length;
+            globalLongestWordFound = word;
+        }
+        saveGameState();
+        updateStatsDisplay();
+
+        // Unlock immediately so fast players aren't blocked during the flash
+        verifyButton.classList.remove('verifying');
+        verifyButton.disabled = false;
+        isVerifying = false;
+
+        currentWordDisplay.classList.add('success');
+        setTimeout(() => {
+            currentWordDisplay.classList.remove('success');
+        }, 400);
     }
 
     function addWordToList(word) {
         const listItem = document.createElement('li');
         listItem.dataset.word = word; // Store the raw word for API calls
-        listItem.innerHTML = `${word} <span class="word-length">(${word.length})</span>`;
+        listItem.innerHTML = `<span class="word-label">${escapeHtml(word)} <span class="word-length">(${word.length})</span></span><button type="button" class="locate-word-btn" title="Locate on grid" aria-label="Locate ${escapeHtml(word)} on grid">&#8982;</button>`;
         wordList.appendChild(listItem);
 
         // Also add to the modal's word list for mobile view
@@ -1203,6 +1287,16 @@ function getWordFromPath(path) {
         definitionWordDisplay.textContent = cleanWord;
         definitionPhoneticDisplay.textContent = '';
         definitionMeaningsContainer.innerHTML = '';
+
+        const cacheKey = cleanWord.toUpperCase();
+        if (definitionCache.has(cacheKey)) {
+            const cached = definitionCache.get(cacheKey);
+            definitionPhoneticDisplay.textContent = cached.phonetic;
+            definitionMeaningsContainer.innerHTML = cached.html;
+            showModal(definitionModal);
+            return;
+        }
+
         definitionMeaningsContainer.classList.add('loading');
         showModal(definitionModal);
 
@@ -1286,12 +1380,29 @@ function getWordFromPath(path) {
                 `;
             }).join('');
 
-            definitionMeaningsContainer.innerHTML = meaningsHtml || `<p>No definition found for "${escapeHtml(cleanWord)}".</p>`;
+            const finalHtml = meaningsHtml || `<p>No definition found for "${escapeHtml(cleanWord)}".</p>`;
+            definitionMeaningsContainer.innerHTML = finalHtml;
+            if (meaningsHtml) {
+                definitionCache.set(cacheKey, { phonetic, html: finalHtml });
+            }
         } catch (error) {
             console.error('Error fetching definition:', error);
             definitionMeaningsContainer.classList.remove('loading');
             definitionMeaningsContainer.innerHTML = '<p>Could not connect to the dictionary service.</p>';
         }
+    }
+
+    function getWordLengthBreakdownText() {
+        if (foundWords.size === 0) return '';
+        const counts = {};
+        foundWords.forEach(w => {
+            counts[w.length] = (counts[w.length] || 0) + 1;
+        });
+        return Object.keys(counts)
+            .map(Number)
+            .sort((a, b) => a - b)
+            .map(len => `${len}L×${counts[len]}`)
+            .join(' ');
     }
 
     function getShareMessage() {
@@ -1304,16 +1415,16 @@ function getWordFromPath(path) {
     const modeLabel = modeMap[currentGameMode] || "Standard";
     const scoreValue = score || 0;
     const highScore = scoreValue; // Only today's score
-    const longestWordPart = dailyLongestWordFound
-        ? `My longest word was "${dailyLongestWordFound}" (${longestWordLength} letters)`
-        : "I'm still searching for my longest word!";
     const wordOrWords = numWords === 1 ? 'word' : 'words';
 
     if (numWords === 0) {
         return `Just started today's SearchWord!`;
     }
 
-    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord.<br>Try to beat my daily score!`;
+    const breakdown = getWordLengthBreakdownText();
+    const streakPart = currentStreak > 1 ? ` (${currentStreak}-day streak)` : '';
+    const breakdownPart = breakdown ? `<br>${breakdown}` : '';
+    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord${streakPart}.${breakdownPart}<br>Try to beat my daily score!`;
 }
 
     function generateShareText() {
@@ -1344,7 +1455,10 @@ function getShareMessagePlain() {
         return `Just started today's SearchWord!`;
     }
 
-    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord.\nTry to beat my daily score!`;
+    const breakdown = getWordLengthBreakdownText();
+    const streakPart = currentStreak > 1 ? ` (${currentStreak}-day streak)` : '';
+    const breakdownPart = breakdown ? `\n${breakdown}` : '';
+    return `I found ${numWords} ${wordOrWords}, scored ${highScore}, and my longest word was "${dailyLongestWordFound}" (${longestWordLength} letters) in today's ${modeLabel} SearchWord${streakPart}.${breakdownPart}\nTry to beat my daily score!`;
 }
     
     function openShareWindow(url) {
@@ -1369,6 +1483,7 @@ function getShareMessagePlain() {
         if (longestWordLengthModal) longestWordLengthModal.textContent = longestWordLength;
         
         if (longestWordDisplay) longestWordDisplay.textContent = globalLongestWordFound ? `${globalLongestWordFound} (${globalLongestWordLength})` : 'N/A';
+        if (dailyStreakDisplay) dailyStreakDisplay.textContent = `${currentStreak} day${currentStreak === 1 ? '' : 's'} (Best: ${bestStreak})`;
 
         // --- Word Length Distribution Chart ---
         const chartSection = document.getElementById('stats-chart-section');
@@ -1877,8 +1992,8 @@ function renderGrid(grid) {
     function initGridDragScrolling() {
         // Attach mousedown to gridPanel, as it is the element with overflow
         gridPanel.addEventListener('mousedown', (e) => {
-            // Only start drag if it's the left mouse button (button 0)
-            if (e.button !== 0) return; 
+            // Only start drag if it's the left mouse button and not in swipe-select mode
+            if (e.button !== 0 || swipeSelectMode) return; 
             
             isMouseDownOnGridPanel = true;
             startMouseX = e.pageX;
@@ -1928,7 +2043,10 @@ function renderGrid(grid) {
 
     gridPanel.addEventListener('scroll', () => {
         if (!isScrolling) {
-            window.requestAnimationFrame(updateVignetteVisibility);
+            window.requestAnimationFrame(() => {
+                updateVignetteVisibility();
+                updateMinimapViewport();
+            });
             isScrolling = true;
         }
     });
@@ -2292,17 +2410,130 @@ function renderGrid(grid) {
         }
     });
 
-    function handleWordListClick(event) {
-        const listItem = event.target.closest('li');
-        if (listItem) {
-            const word = listItem.dataset.word;
-            if (word) {
-                fetchAndShowDefinition(word);
+    function getTodayIsoDate() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadStreaks() {
+        currentStreak = parseInt(localStorage.getItem(LOCAL_STORAGE_CURRENT_STREAK_KEY) || '0', 10) || 0;
+        bestStreak = parseInt(localStorage.getItem(LOCAL_STORAGE_BEST_STREAK_KEY) || '0', 10) || 0;
+        const lastPlayed = localStorage.getItem(LOCAL_STORAGE_LAST_PLAYED_DATE_KEY);
+        if (lastPlayed) {
+            const today = getTodayIsoDate();
+            if (lastPlayed !== today) {
+                const lastDate = new Date(`${lastPlayed}T00:00:00`);
+                const todayDate = new Date(`${today}T00:00:00`);
+                const diffDays = Math.round((todayDate - lastDate) / (1000 * 60 * 60 * 24));
+                if (diffDays > 1) {
+                    currentStreak = 0;
+                    localStorage.setItem(LOCAL_STORAGE_CURRENT_STREAK_KEY, '0');
+                }
             }
         }
     }
 
+    function updateDailyStreak() {
+        const today = getTodayIsoDate();
+        const lastPlayed = localStorage.getItem(LOCAL_STORAGE_LAST_PLAYED_DATE_KEY);
+        if (lastPlayed === today) return;
+
+        if (lastPlayed) {
+            const lastDate = new Date(`${lastPlayed}T00:00:00`);
+            const todayDate = new Date(`${today}T00:00:00`);
+            const diffDays = Math.round((todayDate - lastDate) / (1000 * 60 * 60 * 24));
+            currentStreak = diffDays === 1 ? currentStreak + 1 : 1;
+        } else {
+            currentStreak = 1;
+        }
+        if (currentStreak > bestStreak) {
+            bestStreak = currentStreak;
+            localStorage.setItem(LOCAL_STORAGE_BEST_STREAK_KEY, bestStreak.toString());
+        }
+        localStorage.setItem(LOCAL_STORAGE_CURRENT_STREAK_KEY, currentStreak.toString());
+        localStorage.setItem(LOCAL_STORAGE_LAST_PLAYED_DATE_KEY, today);
+    }
+
+    function updateMinimap() {
+        if (!minimapCanvas) return;
+        const ctx = minimapCanvas.getContext('2d');
+        if (!ctx) return;
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(79, 195, 255, 0.85)';
+        const cellW = w / GRID_SIZE;
+        const cellH = h / GRID_SIZE;
+        permanentlyHighlightedCells.forEach(key => {
+            const [r, c] = key.split('_').map(Number);
+            ctx.fillRect(c * cellW, r * cellH, Math.max(1.5, cellW), Math.max(1.5, cellH));
+        });
+        updateMinimapViewport();
+    }
+
+    function updateMinimapViewport() {
+        if (!gridMinimap || !minimapViewport || !gridPanel || !gridPanel.scrollWidth || !gridPanel.scrollHeight) return;
+        const mapW = gridMinimap.clientWidth;
+        const mapH = gridMinimap.clientHeight;
+        const vpW = Math.max(8, (gridPanel.clientWidth / gridPanel.scrollWidth) * mapW);
+        const vpH = Math.max(8, (gridPanel.clientHeight / gridPanel.scrollHeight) * mapH);
+        const vpX = (gridPanel.scrollLeft / gridPanel.scrollWidth) * mapW;
+        const vpY = (gridPanel.scrollTop / gridPanel.scrollHeight) * mapH;
+        minimapViewport.style.width = `${vpW}px`;
+        minimapViewport.style.height = `${vpH}px`;
+        minimapViewport.style.transform = `translate(${vpX}px, ${vpY}px)`;
+    }
+
+    function highlightWordPath(word, active) {
+        if (!foundPathsLayer || !word) return;
+        const pathEl = foundPathsLayer.querySelector(`path[data-word="${CSS.escape(word.toUpperCase())}"]`);
+        if (pathEl) {
+            pathEl.classList.toggle('highlighted', active);
+        }
+    }
+
+    function locateWordOnGrid(word) {
+        const upperWord = (word || '').toUpperCase();
+        const path = foundWordPaths.find(p => getWordFromPath(p).toUpperCase() === upperWord);
+        if (!path || path.length === 0 || !gridPanel || currentCellSize <= 0) return;
+
+        const target = path[Math.floor(path.length / 2)];
+        const cellCenterX = (target.col * (currentCellSize + GRID_GAP)) + (currentCellSize / 2);
+        const cellCenterY = (target.row * (currentCellSize + GRID_GAP)) + (currentCellSize / 2);
+        gridPanel.scrollTo({
+            left: cellCenterX - gridPanel.clientWidth / 2,
+            top: cellCenterY - gridPanel.clientHeight / 2,
+            behavior: 'smooth'
+        });
+        highlightWordPath(upperWord, true);
+        setTimeout(() => highlightWordPath(upperWord, false), 1500);
+    }
+
+    function handleWordListClick(event) {
+        const locateBtn = event.target.closest('.locate-word-btn');
+        const listItem = event.target.closest('li');
+        if (!listItem) return;
+        const word = listItem.dataset.word;
+        if (!word) return;
+
+        if (locateBtn) {
+            if (modalStack.length > 0) hideAllModals();
+            locateWordOnGrid(word);
+            return;
+        }
+        fetchAndShowDefinition(word);
+    }
+
     wordList.addEventListener('click', handleWordListClick);
+    wordList.addEventListener('mouseover', (e) => {
+        const li = e.target.closest('li');
+        if (li && li.dataset.word) highlightWordPath(li.dataset.word, true);
+    });
+    wordList.addEventListener('mouseout', (e) => {
+        const li = e.target.closest('li');
+        if (li && li.dataset.word) highlightWordPath(li.dataset.word, false);
+    });
     if (modalWordList) {
         modalWordList.addEventListener('click', handleWordListClick);
     }
@@ -2346,6 +2577,7 @@ function setTimerDurationForMode(mode) {
 loadTheme();
 loadEyeComfortMode();
 loadGameMode();
+loadStreaks();
 
 // Hide timer if mode is relaxed
 if (currentGameMode === 'relaxed' && gameTimerDisplay) {
@@ -2380,16 +2612,120 @@ if (currentGameMode !== 'relaxed') {
             e.preventDefault();
         }
     });
-    gameGridContainer.addEventListener('mouseup', handleCellClick);
+    gameGridContainer.addEventListener('mouseup', (e) => {
+        if (swipeSelectMode) return;
+        handleCellClick(e);
+    });
 
-    // Close active modal or menu on Escape
+    // Swipe-to-select toggle & Pointer Events
+    if (selectionModeToggle) {
+        selectionModeToggle.addEventListener('click', () => {
+            swipeSelectMode = !swipeSelectMode;
+            selectionModeToggle.textContent = swipeSelectMode ? 'Swipe' : 'Pan';
+            selectionModeToggle.classList.toggle('swipe-active', swipeSelectMode);
+            selectionModeToggle.setAttribute('aria-pressed', swipeSelectMode ? 'true' : 'false');
+            gameGridContainer.classList.toggle('swipe-mode', swipeSelectMode);
+            showToast(swipeSelectMode ? 'Swipe mode: drag across letters to form words' : 'Pan mode: drag to scroll, tap letters to select', 'info', 2200);
+        });
+    }
+
+    function trySwipeCell(cellElement) {
+        if (!cellElement || isTimeUp) return;
+        const row = parseInt(cellElement.dataset.row, 10);
+        const col = parseInt(cellElement.dataset.col, 10);
+        if (Number.isNaN(row) || Number.isNaN(col)) return;
+        const cellKey = `${row}_${col}`;
+        if (permanentlyHighlightedCells.has(cellKey)) return;
+
+        const last = currentWordPath[currentWordPath.length - 1];
+        if (last && last.row === row && last.col === col) return;
+
+        if (currentWordPath.length > 1) {
+            const secondToLast = currentWordPath[currentWordPath.length - 2];
+            if (secondToLast && secondToLast.row === row && secondToLast.col === col) {
+                const popped = currentWordPath.pop();
+                if (popped.element) toggleCellSelected(popped.element, false);
+                updateCurrentWordDisplay();
+                return;
+            }
+        }
+
+        if (isValidSelectionAttempt(row, col)) {
+            toggleCellSelected(cellElement, true);
+            currentWordPath.push({ row, col, element: cellElement });
+            updateCurrentWordDisplay();
+        }
+    }
+
+    gameGridContainer.addEventListener('pointerdown', (e) => {
+        if (!swipeSelectMode || isTimeUp) return;
+        const cell = e.target.closest('.grid-cell');
+        if (!cell) return;
+        e.preventDefault();
+        isSwipingWord = true;
+        trySwipeCell(cell);
+    });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!swipeSelectMode || !isSwipingWord) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = el ? el.closest('.grid-cell') : null;
+        if (cell) trySwipeCell(cell);
+    });
+
+    document.addEventListener('pointerup', () => {
+        isSwipingWord = false;
+    });
+    document.addEventListener('pointercancel', () => {
+        isSwipingWord = false;
+    });
+
+    // Click/drag on minimap to jump to grid position
+    if (gridMinimap) {
+        const jumpFromMinimap = (e) => {
+            if (!gridPanel || !gridPanel.scrollWidth) return;
+            const rect = gridMinimap.getBoundingClientRect();
+            const ratioX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const ratioY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+            gridPanel.scrollLeft = ratioX * gridPanel.scrollWidth - gridPanel.clientWidth / 2;
+            gridPanel.scrollTop = ratioY * gridPanel.scrollHeight - gridPanel.clientHeight / 2;
+        };
+        let isDraggingMinimap = false;
+        gridMinimap.addEventListener('pointerdown', (e) => {
+            isDraggingMinimap = true;
+            jumpFromMinimap(e);
+        });
+        document.addEventListener('pointermove', (e) => {
+            if (isDraggingMinimap) jumpFromMinimap(e);
+        });
+        document.addEventListener('pointerup', () => {
+            isDraggingMinimap = false;
+        });
+    }
+
+    // Keyboard shortcuts: Escape (close modal/menu), Enter (verify), Backspace (undo letter)
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (modalStack.length > 0) {
                 hideActiveModal();
             } else if (menuPanel.classList.contains('open')) {
                 closeMenu();
+            } else if (currentWordPath.length > 0) {
+                clearWordPath();
             }
+            return;
+        }
+        if (modalStack.length > 0 || menuPanel.classList.contains('open')) return;
+        if (e.key === 'Enter' && currentWordPath.length > 0) {
+            e.preventDefault();
+            handleVerifyClick();
+        } else if (e.key === 'Backspace' && currentWordPath.length > 0) {
+            e.preventDefault();
+            const popped = currentWordPath.pop();
+            if (popped && popped.element && !permanentlyHighlightedCells.has(`${popped.row}_${popped.col}`)) {
+                toggleCellSelected(popped.element, false);
+            }
+            updateCurrentWordDisplay();
         }
     });
 
