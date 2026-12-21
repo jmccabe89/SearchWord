@@ -557,19 +557,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 function calculateWordScore(word) {
-    // Score = sum of rarity scores for each letter + word length bonus
-    // Rarity score: (maxFreq - freq + 1), so rare letters get higher scores
-    // Normalize so E=1, Z=127 (or similar)
+    // Score = (sum of non-linear letter rarity points) * word length * 5
+    // Common letters (E, T, A...) = 1 pt; medium = 2-4 pts; rare (J, X, Q, Z) = 8-11 pts
     if (!word) return 0;
     const maxFreq = Math.max(...Object.values(letterFrequencies));
-    let rarityScore = 0;
+    let letterSum = 0;
     for (const char of word.toUpperCase()) {
         const freq = letterFrequencies[char] || 1;
-        // Higher score for lower frequency
-        rarityScore += (maxFreq - freq + 1);
+        letterSum += Math.max(1, Math.round(Math.pow(maxFreq / freq, 0.5)));
     }
-    // Optionally add a small bonus for word length
-    return rarityScore + word.length;
+    return letterSum * word.length * 5;
 }
 
 let score = 0;
