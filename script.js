@@ -257,10 +257,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const pathOverlay = document.getElementById('path-overlay');
     const foundPathsLayer = document.getElementById('found-paths-layer');
     const activeWordPathEl = document.getElementById('active-word-path');
-    const gridMinimap = document.getElementById('grid-minimap');
-    const minimapCanvas = document.getElementById('minimap-canvas');
-    const minimapViewport = document.getElementById('minimap-viewport');
-    const selectionModeToggle = document.getElementById('selection-mode-toggle');
     const toastContainer = document.getElementById('toast-container');
     const dailyStreakDisplay = document.getElementById('daily-streak-display');
 
@@ -385,8 +381,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentStreak = 0;
     let bestStreak = 0;
-    let swipeSelectMode = false;
-    let isSwipingWord = false;
 
     const gameRules = [
         "Find as many words as you can in the randomly-generated grid before the timer runs out.",
@@ -691,7 +685,6 @@ function updateGlobalHighestScoreDisplay() {
         targetLayer.innerHTML = ''; // Clear existing paths
         foundWordPaths.forEach(path => drawPath(path, cellSize, gap));
         drawActivePath();
-        updateMinimap();
     }
 
     // --- Rules Carousel Functions ---
@@ -1234,7 +1227,6 @@ function getWordFromPath(path) {
         foundWordPaths.push(simplifiedPath);
 
         drawPath(simplifiedPath, currentCellSize, GRID_GAP, word);
-        updateMinimap();
         updateDailyStreak();
 
         // Clear the current word display immediately after adding
@@ -1992,8 +1984,8 @@ function renderGrid(grid) {
     function initGridDragScrolling() {
         // Attach mousedown to gridPanel, as it is the element with overflow
         gridPanel.addEventListener('mousedown', (e) => {
-            // Only start drag if it's the left mouse button and not in swipe-select mode
-            if (e.button !== 0 || swipeSelectMode) return; 
+            // Only start drag if it's the left mouse button (button 0)
+            if (e.button !== 0) return; 
             
             isMouseDownOnGridPanel = true;
             startMouseX = e.pageX;
@@ -2043,10 +2035,7 @@ function renderGrid(grid) {
 
     gridPanel.addEventListener('scroll', () => {
         if (!isScrolling) {
-            window.requestAnimationFrame(() => {
-                updateVignetteVisibility();
-                updateMinimapViewport();
-            });
+            window.requestAnimationFrame(updateVignetteVisibility);
             isScrolling = true;
         }
     });
@@ -2454,37 +2443,6 @@ function renderGrid(grid) {
         localStorage.setItem(LOCAL_STORAGE_LAST_PLAYED_DATE_KEY, today);
     }
 
-    function updateMinimap() {
-        if (!minimapCanvas) return;
-        const ctx = minimapCanvas.getContext('2d');
-        if (!ctx) return;
-        const w = minimapCanvas.width;
-        const h = minimapCanvas.height;
-        ctx.clearRect(0, 0, w, h);
-
-        ctx.fillStyle = 'rgba(79, 195, 255, 0.85)';
-        const cellW = w / GRID_SIZE;
-        const cellH = h / GRID_SIZE;
-        permanentlyHighlightedCells.forEach(key => {
-            const [r, c] = key.split('_').map(Number);
-            ctx.fillRect(c * cellW, r * cellH, Math.max(1.5, cellW), Math.max(1.5, cellH));
-        });
-        updateMinimapViewport();
-    }
-
-    function updateMinimapViewport() {
-        if (!gridMinimap || !minimapViewport || !gridPanel || !gridPanel.scrollWidth || !gridPanel.scrollHeight) return;
-        const mapW = gridMinimap.clientWidth;
-        const mapH = gridMinimap.clientHeight;
-        const vpW = Math.max(8, (gridPanel.clientWidth / gridPanel.scrollWidth) * mapW);
-        const vpH = Math.max(8, (gridPanel.clientHeight / gridPanel.scrollHeight) * mapH);
-        const vpX = (gridPanel.scrollLeft / gridPanel.scrollWidth) * mapW;
-        const vpY = (gridPanel.scrollTop / gridPanel.scrollHeight) * mapH;
-        minimapViewport.style.width = `${vpW}px`;
-        minimapViewport.style.height = `${vpH}px`;
-        minimapViewport.style.transform = `translate(${vpX}px, ${vpY}px)`;
-    }
-
     function highlightWordPath(word, active) {
         if (!foundPathsLayer || !word) return;
         const pathEl = foundPathsLayer.querySelector(`path[data-word="${CSS.escape(word.toUpperCase())}"]`);
@@ -2612,96 +2570,7 @@ if (currentGameMode !== 'relaxed') {
             e.preventDefault();
         }
     });
-    gameGridContainer.addEventListener('mouseup', (e) => {
-        if (swipeSelectMode) return;
-        handleCellClick(e);
-    });
-
-    // Swipe-to-select toggle & Pointer Events
-    if (selectionModeToggle) {
-        selectionModeToggle.addEventListener('click', () => {
-            swipeSelectMode = !swipeSelectMode;
-            selectionModeToggle.textContent = swipeSelectMode ? 'Mode: Swipe' : 'Mode: Pan';
-            selectionModeToggle.classList.toggle('swipe-active', swipeSelectMode);
-            selectionModeToggle.setAttribute('aria-pressed', swipeSelectMode ? 'true' : 'false');
-            gameGridContainer.classList.toggle('swipe-mode', swipeSelectMode);
-            showToast(swipeSelectMode ? 'Swipe mode: drag across letters to form words' : 'Pan mode: drag to scroll, tap letters to select', 'info', 2200);
-        });
-    }
-
-    function trySwipeCell(cellElement) {
-        if (!cellElement || isTimeUp) return;
-        const row = parseInt(cellElement.dataset.row, 10);
-        const col = parseInt(cellElement.dataset.col, 10);
-        if (Number.isNaN(row) || Number.isNaN(col)) return;
-        const cellKey = `${row}_${col}`;
-        if (permanentlyHighlightedCells.has(cellKey)) return;
-
-        const last = currentWordPath[currentWordPath.length - 1];
-        if (last && last.row === row && last.col === col) return;
-
-        if (currentWordPath.length > 1) {
-            const secondToLast = currentWordPath[currentWordPath.length - 2];
-            if (secondToLast && secondToLast.row === row && secondToLast.col === col) {
-                const popped = currentWordPath.pop();
-                if (popped.element) toggleCellSelected(popped.element, false);
-                updateCurrentWordDisplay();
-                return;
-            }
-        }
-
-        if (isValidSelectionAttempt(row, col)) {
-            toggleCellSelected(cellElement, true);
-            currentWordPath.push({ row, col, element: cellElement });
-            updateCurrentWordDisplay();
-        }
-    }
-
-    gameGridContainer.addEventListener('pointerdown', (e) => {
-        if (!swipeSelectMode || isTimeUp) return;
-        const cell = e.target.closest('.grid-cell');
-        if (!cell) return;
-        e.preventDefault();
-        isSwipingWord = true;
-        trySwipeCell(cell);
-    });
-
-    document.addEventListener('pointermove', (e) => {
-        if (!swipeSelectMode || !isSwipingWord) return;
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const cell = el ? el.closest('.grid-cell') : null;
-        if (cell) trySwipeCell(cell);
-    });
-
-    document.addEventListener('pointerup', () => {
-        isSwipingWord = false;
-    });
-    document.addEventListener('pointercancel', () => {
-        isSwipingWord = false;
-    });
-
-    // Click/drag on minimap to jump to grid position
-    if (gridMinimap) {
-        const jumpFromMinimap = (e) => {
-            if (!gridPanel || !gridPanel.scrollWidth) return;
-            const rect = gridMinimap.getBoundingClientRect();
-            const ratioX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            const ratioY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-            gridPanel.scrollLeft = ratioX * gridPanel.scrollWidth - gridPanel.clientWidth / 2;
-            gridPanel.scrollTop = ratioY * gridPanel.scrollHeight - gridPanel.clientHeight / 2;
-        };
-        let isDraggingMinimap = false;
-        gridMinimap.addEventListener('pointerdown', (e) => {
-            isDraggingMinimap = true;
-            jumpFromMinimap(e);
-        });
-        document.addEventListener('pointermove', (e) => {
-            if (isDraggingMinimap) jumpFromMinimap(e);
-        });
-        document.addEventListener('pointerup', () => {
-            isDraggingMinimap = false;
-        });
-    }
+    gameGridContainer.addEventListener('mouseup', handleCellClick);
 
     // Keyboard shortcuts: Escape (close modal/menu), Enter (verify), Backspace (undo letter)
     document.addEventListener('keydown', (e) => {
