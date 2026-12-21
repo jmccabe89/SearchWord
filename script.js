@@ -1381,19 +1381,6 @@ function getWordFromPath(path) {
         }
     }
 
-    function getWordLengthBreakdownText() {
-        if (foundWords.size === 0) return '';
-        const counts = {};
-        foundWords.forEach(w => {
-            counts[w.length] = (counts[w.length] || 0) + 1;
-        });
-        return Object.keys(counts)
-            .map(Number)
-            .sort((a, b) => a - b)
-            .map(len => `${len}L×${counts[len]}`)
-            .join(' ');
-    }
-
     const nextPuzzleCountdownEl = document.getElementById('next-puzzle-countdown');
     let nextPuzzleInterval = null;
 
@@ -1416,17 +1403,16 @@ function getWordFromPath(path) {
         standard: "Standard"
     };
     const modeLabel = modeMap[currentGameMode] || "Standard";
-    const scoreValue = score || 0;
+    const scoreValue = (score || 0).toLocaleString();
     const wordOrWords = numWords === 1 ? 'word' : 'words';
+    const letterOrLetters = longestWordLength === 1 ? 'letter' : 'letters';
 
     if (numWords === 0) {
         return `🔍 Just started today's SearchWord!`;
     }
 
-    const breakdown = getWordLengthBreakdownText();
     const streakPart = currentStreak > 1 ? ` • 🔥 ${currentStreak}d streak` : '';
-    const breakdownPart = breakdown ? `<br>${breakdown}` : '';
-    return `🔍 <b>SearchWord (${modeLabel})</b><br>🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength}L${streakPart}${breakdownPart}<br>Can you beat my score?`;
+    return `🔍 <b>SearchWord (${modeLabel})</b><br>🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength} ${letterOrLetters}${streakPart}<br>Can you beat my score?`;
 }
 
     function generateShareText() {
@@ -1449,17 +1435,16 @@ function getShareMessagePlain() {
         standard: "Standard"
     };
     const modeLabel = modeMap[currentGameMode] || "Standard";
-    const scoreValue = score || 0;
+    const scoreValue = (score || 0).toLocaleString();
     const wordOrWords = numWords === 1 ? 'word' : 'words';
+    const letterOrLetters = longestWordLength === 1 ? 'letter' : 'letters';
 
     if (numWords === 0) {
         return `🔍 Just started today's SearchWord!`;
     }
 
-    const breakdown = getWordLengthBreakdownText();
     const streakPart = currentStreak > 1 ? ` • 🔥 ${currentStreak}d streak` : '';
-    const breakdownPart = breakdown ? `\n${breakdown}` : '';
-    return `🔍 SearchWord (${modeLabel})\n🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength}L${streakPart}${breakdownPart}\nCan you beat my score?`;
+    return `🔍 SearchWord (${modeLabel})\n🏆 ${scoreValue} pts • ${numWords} ${wordOrWords} • Longest: ${longestWordLength} ${letterOrLetters}${streakPart}\nCan you beat my score?`;
 }
     
     function openShareWindow(url) {
