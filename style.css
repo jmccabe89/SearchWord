@@ -334,7 +334,8 @@ body.eye-comfort-mode:not(.light-mode) {
 }
 
 /* Animation for the initial grid load */
-#game-grid.initial-zoom {
+#game-grid.initial-zoom,
+#path-overlay.initial-zoom {
     animation: initial-grid-zoom 1.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 

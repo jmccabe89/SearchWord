@@ -1954,6 +1954,7 @@ function renderGrid(grid) {
     // Set the size of the SVG overlay to match the grid's full scrollable size
     if (pathOverlay) {
         const totalGridSize = GRID_SIZE * cellSize + (GRID_SIZE - 1) * GRID_GAP;
+        pathOverlay.style.transformOrigin = `${originX}px ${originY}px`;
         pathOverlay.setAttribute('viewBox', `0 0 ${totalGridSize} ${totalGridSize}`);
         pathOverlay.style.width = `${totalGridSize}px`;
         pathOverlay.style.height = `${totalGridSize}px`;
@@ -2634,8 +2635,9 @@ if (currentGameMode !== 'relaxed') {
     window.addEventListener('load', () => {
         console.log("Window fully loaded. Re-rendering grid for accurate sizing and centering.");
         renderGrid(currentGrid);
-        // Add a class to trigger the initial zoom animation
+        // Add a class to trigger the initial zoom animation in sync for grid and SVG overlay
         gameGridContainer.classList.add('initial-zoom');
+        if (pathOverlay) pathOverlay.classList.add('initial-zoom');
 
         // Check if the user has seen the rules before.
         const rulesSeen = localStorage.getItem(LOCAL_STORAGE_RULES_SEEN_KEY);
