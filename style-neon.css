@@ -17,7 +17,7 @@
     --accent-color: #00e5ff; /* Electric cyan accent */
     --accent-hover-color: #5cf0ff;
     --accent-active-color: #00b8d4;
-    --neon-glow: rgba(0, 229, 255, 0.35);
+    --neon-glow: rgba(0, 229, 255, 0.2);
     --grid-gap-bg: #121622;
     --cell-bg: #171b29;
     --cell-hover-bg: #22293f;
@@ -132,7 +132,7 @@ body.eye-comfort-mode:not(.light-mode) {
     gap: 15px;
     flex-shrink: 0;
     border-bottom: 2px solid var(--border-color);
-    box-shadow: 0 2px 16px rgba(0, 229, 255, 0.14);
+    box-shadow: 0 2px 10px rgba(0, 229, 255, 0.08);
     position: relative;
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     overflow: visible; /* Allow glow to extend outside */
@@ -148,7 +148,7 @@ body.eye-comfort-mode:not(.light-mode) {
     padding-bottom: 0px;
     position: relative;
     z-index: 1;
-    text-shadow: 0 0 14px var(--neon-glow, rgba(0, 229, 255, 0.35));
+    text-shadow: 0 0 8px var(--neon-glow, rgba(0, 229, 255, 0.2));
 }
 
 .game-timer {
@@ -160,7 +160,7 @@ body.eye-comfort-mode:not(.light-mode) {
     font-weight: 700;
     font-size: 1.4em;
     color: var(--accent-color);
-    text-shadow: 0 0 10px var(--neon-glow, rgba(0, 229, 255, 0.35));
+    text-shadow: 0 0 6px var(--neon-glow, rgba(0, 229, 255, 0.2));
     letter-spacing: 1px;
     transition: color 0.3s ease;
 }
@@ -227,7 +227,7 @@ body.eye-comfort-mode:not(.light-mode) {
     border-radius: 8px;
     overflow: hidden;
     border: 2px solid var(--border-color);
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.12);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.07);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -379,7 +379,7 @@ body.eye-comfort-mode:not(.light-mode) {
     background-color: var(--accent-color);
     color: var(--container-bg); /* Darker text on accent background */
     /* This shadow bleeds 1px into the gap, effectively connecting adjacent selected cells. */
-    box-shadow: 0 0 0 1px var(--accent-color), 0 0 10px rgba(0, 229, 255, 0.5);
+    box-shadow: 0 0 0 1px var(--accent-color), 0 0 6px rgba(0, 229, 255, 0.28);
     position: relative; /* Required for z-index to work */
     z-index: 1; /* Ensures the shadow renders on top of the grid-gap background */
 }
@@ -395,7 +395,7 @@ body.eye-comfort-mode:not(.light-mode) {
     overflow-y: auto;
     border: 2px solid var(--border-color);
     border-radius: 8px;
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.1);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.06);
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
@@ -527,7 +527,7 @@ body.eye-comfort-mode:not(.light-mode) {
 .current-word-display {
     background-color: var(--current-word-display-bg);
     border: 2px solid var(--accent-color);
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    box-shadow: 0 0 7px rgba(0, 229, 255, 0.14);
     padding: 10px;
     height: 44px; /* Use a fixed height to match the button's approximate height */
     display: flex;
@@ -560,7 +560,7 @@ body.eye-comfort-mode:not(.light-mode) {
 }
 
 .clear-button {
-    background-color: var(--danger-color);
+    background: linear-gradient(145deg, #ff4d6d, #c9184a);
     color: white;
     border: none;
     border-radius: 50%;
@@ -570,21 +570,36 @@ body.eye-comfort-mode:not(.light-mode) {
     line-height: 1;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.2s ease, transform 0.1s ease;
+    box-shadow: 0 2px 8px rgba(255, 59, 92, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
-.clear-button:hover { background-color: var(--danger-hover-color); }
+.clear-button:hover:not(:disabled) {
+    background: linear-gradient(145deg, #ff6680, #e01e54);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 59, 92, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
 
 .clear-button:disabled {
-    background-color: #444; /* Use a neutral disabled color */
-    color: #bbb;
+    background: #2a3142;
+    color: #7d89a3;
     cursor: not-allowed;
-    opacity: 0.7;
+    opacity: 0.65;
+    box-shadow: none;
     transform: none;
 }
 
+@keyframes verify-ready-pulse {
+    0%, 100% {
+        box-shadow: 0 0 6px rgba(0, 229, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    50% {
+        box-shadow: 0 0 13px rgba(0, 229, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+}
+
 .verify-button {
-    background-color: var(--accent-color);
+    background: linear-gradient(145deg, #4df0ff, #0099cc);
     color: var(--container-bg);
     border: none;
     border-radius: 50%;
@@ -593,29 +608,32 @@ body.eye-comfort-mode:not(.light-mode) {
     font-size: 1.8em;
     line-height: 1;
     cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease, color 0.3s ease;
+    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease, color 0.3s ease;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
+    animation: verify-ready-pulse 2.2s ease-in-out infinite;
 }
 
-.verify-button:hover {
-    background-color: var(--accent-hover-color);
-    transform: translateY(-3px);
+.verify-button:hover:not(:disabled) {
+    background: linear-gradient(145deg, #75f4ff, #00b8e6);
+    transform: translateY(-2px);
 }
 
-.verify-button:active {
-    background-color: var(--accent-active-color);
+.verify-button:active:not(:disabled) {
+    background: linear-gradient(145deg, #00b8d4, #0082a8);
     transform: translateY(0);
 }
 
 .verify-button:disabled {
-    background-color: #444; /* Keep dark regardless of theme for disabled */
-    color: #bbb;
+    background: #2a3142;
+    color: #7d89a3;
     cursor: not-allowed;
-    opacity: 0.7;
+    opacity: 0.65;
+    animation: none;
+    box-shadow: none;
     transform: none;
 }
 
@@ -991,11 +1009,14 @@ body.menu-open, body.modal-open {
     font-size: 1.1em;
     border: none;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .share-button:hover {
-    opacity: 0.85;
+    opacity: 0.94;
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .share-icon {
@@ -1559,8 +1580,9 @@ body.dark-mode .about-link, .dark-mode .about-link {
     border-radius: 10px;
     padding: 10px 0;
     margin: 12px 0 38px 0;
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.2), inset 0 0 10px rgba(0, 229, 255, 0.08);
-    text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+    background: linear-gradient(180deg, rgba(0, 229, 255, 0.06), rgba(0, 229, 255, 0.01));
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.12);
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.22);
     text-align: center;
     transition: border-color 0.3s, color 0.3s;
 }
