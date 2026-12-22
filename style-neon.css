@@ -315,13 +315,13 @@ body.eye-comfort-mode:not(.light-mode) {
 }
 
 #path-overlay path {
-    stroke: #000;
-    stroke-width: 6px; /* A thicker line */
+    stroke: rgba(14, 17, 23, 0.38);
+    stroke-width: 2.5px;
     stroke-linecap: round;
     stroke-linejoin: round;
     fill: none;
-    opacity: 0.65; /* More opaque for better visibility */
-    transition: stroke 0.3s ease;
+    opacity: 1;
+    transition: stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
 }
 
 /* --- Game Grid (Actual cells container) --- */
@@ -1624,9 +1624,10 @@ body.light-mode #score-display {
 }
 
 #path-overlay path.highlighted {
-    stroke: #ffb300;
-    stroke-width: 9px;
-    opacity: 0.95;
+    stroke: rgba(255, 255, 255, 0.9);
+    stroke-width: 3.5px;
+    opacity: 1;
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
 }
 
 /* --- Word List Locate Button --- */
