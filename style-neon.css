@@ -7,30 +7,30 @@
 
 /* Define CSS Variables for Dark Neon Theme (Default) */
 :root {
-    --bg-color: #0b0d14;
-    --text-color: #f0f6ff;
-    --container-bg: #0b0d14;
-    --header-bg: #111420;
-    --border-color: #24304a;
-    --icon-color: #e6f2ff;
-    --icon-hover-color: #00e5ff;
-    --accent-color: #00e5ff; /* Electric cyan accent */
-    --accent-hover-color: #5cf0ff;
-    --accent-active-color: #00b8d4;
-    --neon-glow: rgba(0, 229, 255, 0.2);
-    --grid-gap-bg: #121622;
-    --cell-bg: #171b29;
-    --cell-hover-bg: #22293f;
-    --list-bg: #0a0c12;
-    --list-item-border: #1d2436;
-    --list-item-hover-bg: #1b2234;
-    --current-word-display-bg: #151926;
-    --modal-bg: #111420;
-    --modal-text-dim: #9fb2cc;
-    --switch-bg: #36415c;
+    --bg-color: #0b0e12;
+    --text-color: #f0f6f4;
+    --container-bg: #0b0e12;
+    --header-bg: #11161c;
+    --border-color: #25303b;
+    --icon-color: #e6f2ee;
+    --icon-hover-color: #00e676;
+    --accent-color: #00e676; /* Neon emerald green accent */
+    --accent-hover-color: #4dff9e;
+    --accent-active-color: #00b85c;
+    --neon-glow: rgba(0, 230, 118, 0.22);
+    --grid-gap-bg: #12171e;
+    --cell-bg: #171d25;
+    --cell-hover-bg: #222b36;
+    --list-bg: #0a0d11;
+    --list-item-border: #1d252e;
+    --list-item-hover-bg: #1b242c;
+    --current-word-display-bg: #151b22;
+    --modal-bg: #11161c;
+    --modal-text-dim: #9cb0a8;
+    --switch-bg: #364540;
     --switch-thumb: white;
-    --vignette-shadow: inset 0 0 24px 10px rgba(0, 229, 255, 0.28);
-    --vignette-color: rgba(0, 229, 255, 0.28);
+    --vignette-shadow: inset 0 0 24px 10px rgba(0, 230, 118, 0.24);
+    --vignette-color: rgba(0, 230, 118, 0.24);
     --danger-color: #ff3b5c; /* Neon coral-red */
     --danger-hover-color: #ff1f45;
     --success-color: #00e676; /* Neon emerald */
@@ -132,7 +132,7 @@ body.eye-comfort-mode:not(.light-mode) {
     gap: 15px;
     flex-shrink: 0;
     border-bottom: 2px solid var(--border-color);
-    box-shadow: 0 2px 10px rgba(0, 229, 255, 0.08);
+    box-shadow: 0 2px 10px rgba(0, 230, 118, 0.08);
     position: relative;
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     overflow: visible; /* Allow glow to extend outside */
@@ -148,7 +148,7 @@ body.eye-comfort-mode:not(.light-mode) {
     padding-bottom: 0px;
     position: relative;
     z-index: 1;
-    text-shadow: 0 0 8px var(--neon-glow, rgba(0, 229, 255, 0.2));
+    text-shadow: 0 0 8px var(--neon-glow, rgba(0, 230, 118, 0.22));
 }
 
 .game-timer {
@@ -160,7 +160,7 @@ body.eye-comfort-mode:not(.light-mode) {
     font-weight: 700;
     font-size: 1.4em;
     color: var(--accent-color);
-    text-shadow: 0 0 6px var(--neon-glow, rgba(0, 229, 255, 0.2));
+    text-shadow: 0 0 6px var(--neon-glow, rgba(0, 230, 118, 0.22));
     letter-spacing: 1px;
     transition: color 0.3s ease;
 }
@@ -227,7 +227,7 @@ body.eye-comfort-mode:not(.light-mode) {
     border-radius: 8px;
     overflow: hidden;
     border: 2px solid var(--border-color);
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.07);
+    box-shadow: 0 0 10px rgba(0, 230, 118, 0.07);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -379,7 +379,7 @@ body.eye-comfort-mode:not(.light-mode) {
     background-color: var(--accent-color);
     color: var(--container-bg); /* Darker text on accent background */
     /* This shadow bleeds 1px into the gap, effectively connecting adjacent selected cells. */
-    box-shadow: 0 0 0 1px var(--accent-color), 0 0 6px rgba(0, 229, 255, 0.28);
+    box-shadow: 0 0 0 1px var(--accent-color), 0 0 6px rgba(0, 230, 118, 0.28);
     position: relative; /* Required for z-index to work */
     z-index: 1; /* Ensures the shadow renders on top of the grid-gap background */
 }
@@ -395,7 +395,7 @@ body.eye-comfort-mode:not(.light-mode) {
     overflow-y: auto;
     border: 2px solid var(--border-color);
     border-radius: 8px;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.06);
+    box-shadow: 0 0 10px rgba(0, 230, 118, 0.06);
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
@@ -527,7 +527,7 @@ body.eye-comfort-mode:not(.light-mode) {
 .current-word-display {
     background-color: var(--current-word-display-bg);
     border: 2px solid var(--accent-color);
-    box-shadow: 0 0 7px rgba(0, 229, 255, 0.14);
+    box-shadow: 0 0 7px rgba(0, 230, 118, 0.14);
     padding: 10px;
     height: 44px; /* Use a fixed height to match the button's approximate height */
     display: flex;
@@ -591,15 +591,15 @@ body.eye-comfort-mode:not(.light-mode) {
 
 @keyframes verify-ready-pulse {
     0%, 100% {
-        box-shadow: 0 0 6px rgba(0, 229, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        box-shadow: 0 0 6px rgba(0, 230, 118, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
     50% {
-        box-shadow: 0 0 13px rgba(0, 229, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        box-shadow: 0 0 13px rgba(0, 230, 118, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 }
 
 .verify-button {
-    background: linear-gradient(145deg, #4df0ff, #0099cc);
+    background: linear-gradient(145deg, #4dff9e, #00b85c);
     color: var(--container-bg);
     border: none;
     border-radius: 50%;
@@ -618,12 +618,12 @@ body.eye-comfort-mode:not(.light-mode) {
 }
 
 .verify-button:hover:not(:disabled) {
-    background: linear-gradient(145deg, #75f4ff, #00b8e6);
+    background: linear-gradient(145deg, #7affb8, #00d46a);
     transform: translateY(-2px);
 }
 
 .verify-button:active:not(:disabled) {
-    background: linear-gradient(145deg, #00b8d4, #0082a8);
+    background: linear-gradient(145deg, #00b85c, #008f47);
     transform: translateY(0);
 }
 
@@ -1580,9 +1580,9 @@ body.dark-mode .about-link, .dark-mode .about-link {
     border-radius: 10px;
     padding: 10px 0;
     margin: 12px 0 38px 0;
-    background: linear-gradient(180deg, rgba(0, 229, 255, 0.06), rgba(0, 229, 255, 0.01));
-    box-shadow: 0 0 8px rgba(0, 229, 255, 0.12);
-    text-shadow: 0 0 6px rgba(0, 229, 255, 0.22);
+    background: linear-gradient(180deg, rgba(0, 230, 118, 0.06), rgba(0, 230, 118, 0.01));
+    box-shadow: 0 0 8px rgba(0, 230, 118, 0.12);
+    text-shadow: 0 0 6px rgba(0, 230, 118, 0.22);
     text-align: center;
     transition: border-color 0.3s, color 0.3s;
 }
